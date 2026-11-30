@@ -17,16 +17,16 @@ export function Logo({ w }: { w: number }) {
   return <div style={{ width: w, height: 623 * s, overflow: "hidden", position: "relative", flex: "none" }}>
     <img src="/brand/travelbug-logo-original.png" alt="Travel Bug" style={{ position: "absolute", width: 2925 * s, height: 1950 * s, maxWidth: "none", left: -72 * s, top: -654 * s }} /></div>;
 }
-function Tx({ p, as: Tag = "div", className, style, ph }: { p: string; as?: "div" | "span" | "h1" | "h2" | "h3" | "p"; className?: string; style?: CSSProperties; ph?: string }) {
+function Tx({ p, as: Tag = "div", className, style, ph, fb = "" }: { fb?: string; p: string; as?: "div" | "span" | "h1" | "h2" | "h3" | "p"; className?: string; style?: CSSProperties; ph?: string }) {
   const { t, edit, set } = useContext(C);
   const ref = useRef<HTMLElement>(null);
-  const v = get(t, p);
+  const v = get(t, p) || fb;
   useLayoutEffect(() => { const e = ref.current; if (e && document.activeElement !== e && e.textContent !== v) e.textContent = v; });
   if (!edit && !v) return null;
   return <Tag ref={ref as never} className={`${className ?? ""} ${edit ? "ed" : ""}`} style={{ whiteSpace: "pre-line", ...style }} data-ph={ph ?? "Type here"}
     contentEditable={edit ? "plaintext-only" : undefined} suppressContentEditableWarning spellCheck={edit} role={edit ? "textbox" : undefined} aria-label={edit ? ph ?? p : undefined}
     onKeyDown={(e: React.KeyboardEvent) => { e.stopPropagation(); if (e.key === "Escape") ref.current?.blur(); }}
-    onBlur={() => { const n = (ref.current!.textContent ?? "").trim(); if (n !== v) set(p, n); }} />;
+    onBlur={() => { const n = (ref.current!.textContent ?? "").trim(); if (n !== v) set(p, fb && n === fb ? "" : n); }} />;
 }
 function Ph({ p, fb = "", className, style, children }: { p: string; fb?: string; className?: string; style?: CSSProperties; children?: ReactNode }) {
   const { t, edit, pick } = useContext(C);
@@ -210,7 +210,7 @@ function Price() {
     {t.showPaid && paid(t.payments) > 0 && <div className="paid"><span><b>Total</b>{money(guestDue(t), t.currency)}</span><span><b>Advance received</b>{money(paid(t.payments), t.currency)}</span><span><b>Balance</b>{money(Math.max(0, guestDue(t) - paid(t.payments)), t.currency)}</span></div>}
     <h3 className="inc-h">How to book</h3><ol className="steps"><li><b>Confirm</b>Tell us your dates and guest names. {t.validUntil && <>This offer is valid until {fmtFull(addDays(t.validUntil, 0))}.</>}</li>
       <li><b>{dep ? `${dep}% deposit` : "Deposit"}</b>Secures hotels, flights and vehicle for your group.</li><li><b>Balance</b>{num(t.balanceDays) ? <>{bal ? `By ${fmtFull(bal)}` : "Due"} ({t.balanceDays} days before departure).</> : "Payable before departure."}</li></ol>
-    <div className="two"><div><h3 className="inc-h">Payment details</h3><p className="pre">{c.bank || "Account details are sent by our team with your booking confirmation."}</p></div><div><h3 className="inc-h">Your contact</h3><p className="pre">{[c.contact, c.phone, c.email].filter(Boolean).join("\n")}</p></div></div><Fill id="price" /></Page>;
+    <div className="two"><div><h3 className="inc-h">Payment details</h3><Tx p="payInfo" as="p" className="pre" fb={c.bank || "Account details are sent by our team with your booking confirmation."} ph="Bank name, account title, account number, IBAN" /></div><div><h3 className="inc-h">Your contact</h3><p className="pre">{[c.contact, c.phone, c.email].filter(Boolean).join("\n")}</p></div></div><Fill id="price" /></Page>;
 }
 const Groups = ({ sec, p, title, sub }: { sec: SectionId; p: "travel" | "packing" | "why"; title: ReactNode; sub?: string }) => { const { t } = useContext(C); return <Flow sec={sec} cols={2} head={<H sub={sub}>{title}</H>} blocks={t[p].map((g, i) => ({ k: String(i), n: <div className="grp"><Tx p={`${p}.${i}.title`} as="h3" />{g.items.length > 1 ? <ul>{g.items.map((_, j) => <li key={j}><Tx p={`${p}.${i}.items.${j}`} as="span" /></li>)}</ul> : g.items.map((_, j) => <Tx key={j} p={`${p}.${i}.items.${j}`} as="p" />)}</div> }))} />; };
 function Terms() {

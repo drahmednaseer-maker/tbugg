@@ -57,7 +57,7 @@ export function stayIssues(t: Trip): { level: "must" | "warn" | "tip"; text: str
     for (let k = i; k < i + s.nights; k++) { if (seen.has(k)) add("must", `night of day ${k + 1} is also at ${seen.get(k)}.`); seen.set(k, s.name); }
     if (s.rooms.some((r) => !r.bed)) add("warn", "choose the bed type.");
     if (!s.rooms.length) add("warn", "no room chosen."); else if (num(t.pax) && capacity(s) < num(t.pax)) add("warn", `rooms hold ${capacity(s)} of ${t.pax} guests.`);
-    if (s.rooms.length && !s.photos.length && !s.rooms.some((r) => r.photos.length)) add("tip", "no photos yet. Add them once in the hotel library.");
+    if (s.rooms.length && !s.photos.length && !s.rooms.some((r) => r.photos.length)) out.push({ level: "tip", text: `${s.name || "Hotel"}: no photos yet. Add them once in the hotel library.`, panel: "hotels" });
     const iso = stayDates(t, s).iso; if (iso && s.status !== "Confirmed") { const left = Math.round((Date.parse(iso) - Date.parse(today)) / 864e5); if (left >= 0 && left <= 45) add("warn", `not confirmed and check-in is in ${left} days.`, "bookings"); }
     if (s.payBy && s.payBy < today && paid(s.payments) < stayTotal(s)) add("must", "payment date has passed.", "bookings");
   });

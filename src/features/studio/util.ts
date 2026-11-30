@@ -39,7 +39,7 @@ export function check(t: Trip, c: Company): Issue[] {
   if (!t.cover) add("must", "Add a cover photo.", "photos");
   if (!t.backImage && on("back")) add("must", "Add a back cover photo.", "photos");
   if (on("price") && !t.prices.some((p) => num(p.amount))) add("must", "No price entered: the price page shows “On request”.", "price");
-  if (on("price") && !c.bank) add("warn", "Bank details are empty. Add them once under Company.", "company");
+  if (on("price") && !c.bank && !t.payInfo) add("warn", "Payment details are empty. Add bank details once under Company, or type them on the price page.", "company");
   if (on("price") && !t.validUntil) add("tip", "Add a ‘valid until’ date to protect your quote.", "price");
   if (t.showLocal && t.showLocal !== t.currency && !num(t.rate)) add("tip", `Check today's ${t.showLocal} rate on the price panel.`, "price");
   t.days.forEach((d, i) => {
@@ -57,9 +57,12 @@ export function check(t: Trip, c: Company): Issue[] {
     }
   });
   out.push(...stayIssues(t));
+  if (/breakfast and dinner|breakfast & dinner/i.test(t.included.join(" "))) { const bad = t.days.map((d, i) => (i > 0 && i < t.days.length - 1 && !d.camp && (!d.meals.includes("B") || !d.meals.includes("D")) ? i + 1 : 0)).filter(Boolean); if (bad.length) add("warn", `Included says daily breakfast and dinner, but day${bad.length > 1 ? "s" : ""} ${bad.join(", ")} ${bad.length > 1 ? "do" : "does"} not have both.`, "days"); }
+  const legs = new Map<string, [number, string]>(); t.days.forEach((d, i) => { const m = d.title.match(/^(.+?)\s+to\s+(.+?)$/i); if (!m || !d.time) return; const k = [m[1].trim(), m[2].trim()].sort().join("|"); const w = legs.get(k); if (w && w[1].replace(/\s/g, "") !== d.time.replace(/\s/g, "")) add("tip", `Days ${w[0]} and ${i + 1} give different times for the same road (${w[1]} and ${d.time}).`, "days"); else if (!w) legs.set(k, [i + 1, d.time]); });
+  if (on("price") && t.showBank && !(t.payInfo || c.bank)) add("warn", "Client links are set to show payment details, but none are entered.", "price");
   if (t.included.some((x) => t.excluded.some((y) => x.toLowerCase() === y.toLowerCase()))) add("must", "The same service is both included and not included.", "lists");
   if (t.market && !t.included.includes(INCLUDED[17])) add("tip", "Foreign guests usually need an invitation letter. Add it to Included.", "lists");
-  return out;
+  const seen = new Set<string>(); return out.filter((x) => !seen.has(x.text) && !!seen.add(x.text));
 }
 
 /* ── IndexedDB: photos make localStorage too small ── */
@@ -83,9 +86,9 @@ const b64 = (u: Uint8Array) => { let s = ""; for (const x of u) s += String.from
 const pipe = async (data: BlobPart, tr: CompressionStream | DecompressionStream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(tr)).arrayBuffer());
 export async function pack(t: Trip, c: Company) {
   let dropped = 0;
-  const clean = JSON.parse(JSON.stringify({ ...t, costs: [], markup: "", commission: "", payments: t.showPaid ? t.payments.map((p) => ({ ...p, note: "" })) : [], guestTotal: t.showPaid ? t.guestTotal : "",
+  const clean = JSON.parse(JSON.stringify({ ...t, costs: [], markup: "", commission: "", payInfo: t.showBank ? t.payInfo : "", payments: t.showPaid ? t.payments.map((p) => ({ ...p, note: "" })) : [], guestTotal: t.showPaid ? t.guestTotal : "",
     stays: t.stays.map((s) => ({ ...s, ref: "", payBy: "", total: "", payments: [], note: "", status: t.showBooking || s.status === "Cancelled" ? s.status : "Not booked", rooms: s.rooms.map((r) => ({ ...r, rate: t.showRates ? r.rate : "" })) })) }), (_k, v) => { if (typeof v === "string" && v.startsWith("data:")) { dropped++; return ""; } return v; });
-  return { dropped, data: b64(await pipe(JSON.stringify({ t: clean, c: { ...c, bank: "" } }), new CompressionStream("deflate-raw"))) };
+  return { dropped, data: b64(await pipe(JSON.stringify({ t: clean, c: { ...c, bank: t.showBank ? c.bank : "" } }), new CompressionStream("deflate-raw"))) };
 }
 export async function unpack(s: string): Promise<{ t: Trip; c: Company }> {
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/")); const u = Uint8Array.from(bin, (x) => x.charCodeAt(0));
