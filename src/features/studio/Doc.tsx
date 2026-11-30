@@ -43,6 +43,7 @@ function Fill({ id, className = "" }: { id: string; className?: string }) {
   const { t } = useContext(C); const path = (s: string) => photo(s).src;
   const avoid = new Set([t.cover, t.backImage, ...t.highlightImages].map(path)); const seen = new Set<string>();
   const pool = [...t.days.map((x) => x.image), ...t.gallery, ...t.highlightImages].filter((s) => s && !/portrait|_kid/.test(path(s)) && !seen.has(path(s)) && seen.add(path(s)));
+  const city = (s: string) => /\/(islamabad|lahore|karachi)\//i.test(path(s)); pool.sort((a, b) => Number(city(a)) - Number(city(b)));
   const best = pool.filter((s) => !avoid.has(path(s))); const list = best.length > 5 ? best : [...best, ...pool.filter((s) => !best.includes(s))];
   const n = ["intro", "price", "why", "travel", "inclusions", "stays", "glance", "elevation", "packing", "collection", "days"].indexOf(id.replace(/\d+$/, "")); const pg = Number(id.match(/\d+$/)?.[0] ?? 0);
   return <Ph p={`fill.${id}`} fb={t.fill?.[id] === "" ? "" : list[(Math.max(0, n) + pg) % Math.max(1, list.length)] ?? ""} className={`fill ${className}`} />;
