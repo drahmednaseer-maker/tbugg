@@ -60,3 +60,4 @@
 .ov-b figure{flex:1;min-width:0;display:flex;flex-direction:column;margin:0}.ov-b figure .ph{flex:1}.ov-b figure>span{font-size:10.5px;letter-spacing:.12em;text-align:center;padding:7px 2px 4px;line-height:1.3;font-weight:700;white-space:pre-line;height:40px;overflow:hidden;flex:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ov-panel.wide{width:auto;flex:1;justify-content:center;align-items:center;text-align:center}
 .ov.two .ov-b{height:164px}.ov.two .ov-hl{padding-top:6px}
+.ov-r{padding-bottom:14px}

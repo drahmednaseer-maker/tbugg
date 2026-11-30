@@ -142,8 +142,6 @@ function OverviewMap() {
 function Overview() {
   const { t, c } = useContext(C); const n = t.days.length; const P = t.poster ?? {};
   const st = routeStops(t.days); const seq = [startCity(t), ...st.map((s) => s.place)].filter((p, i, a) => p && p !== a[i - 1]);
-  const hrs = (d: Day) => Math.max(0, ...(d.time.match(/\d+(\.\d+)?/g) ?? []).map(Number)); const drive = t.days.reduce((a, d) => a + (/drive|jeep|motorway|road/i.test(d.time) ? hrs(d) : 0), 0); const trek = t.days.reduce((a, d) => a + (d.camp && !/drive|jeep|fly|flight|rest/i.test(d.time) && /h/i.test(d.time) ? hrs(d) : 0), 0);
-  const flights = t.days.filter((d) => /fly|flight/i.test(`${d.time} ${d.title}`)).length;
   const hl = [...t.highlights.filter((g) => g.title.trim()).map((g) => ({ label: g.title, key: g.items.join(" ") }))];
   const want = hl.length >= 4 ? Math.min(8, hl.length) : 4;
   for (const d of t.days) { if (hl.length >= want) break; const x = d.place && !hl.some((h) => h.label.toLowerCase().includes(d.place.toLowerCase())) ? d.place : ""; if (x && !/islamabad|lahore|karachi/i.test(x)) hl.push({ label: x, key: `${d.title} ${d.bullets.join(" ")}` }); }
@@ -161,10 +159,10 @@ function Overview() {
     <header className="ov-h"><div className="ov-k"><i /><Tx p="poster.top" fb={facts} ph="14-Day" /><i /></div><Tx p="title" as="h1" className="ov-t" style={{ fontSize: sizeTitle(t.title, 66) }} ph="Title" /><Tx p="subtitle" className="ov-s" ph="Subtitle" />
       <Tx p="poster.line" className="ov-l" fb={line || t.kicker} ph="Route or tagline" /></header>
     <div className="ov-m"><div className="ov-hero"><Ph p="poster.hero" fb={hero} className="ov-hp" /><div className="ov-q"><Tx p="poster.quote" className="ov-qs" fb={`${uniq.length > 1 ? `${uniq.length} places, ` : ""}${n ? `${n} day${n === 1 ? "" : "s"}.\n` : ""}One unforgettable journey.`} ph="A short quote" /><Tx p="poster.blurb" className="ov-qb" fb={firstWords(t.intro, 190)} ph="Two lines about the trip" /></div></div>
-      <div className="ov-r"><div className="ov-badge">Route overview</div><OverviewMap /><div className="ov-drive"><Car size={26} strokeWidth={1.6} /><span><Tx p="poster.drive" fb={[drive ? `About ${Math.round(drive)} hrs by road` : "", trek ? `about ${Math.round(trek)} hrs on foot` : "", flights ? `${flights} domestic flight${flights > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ").replace(/^a/, "A") || `${duration(t) || "Private journey"}`} ph="Travel time" /><Tx p="poster.driveNote" className="ov-dn" fb={drive || trek ? "Approximate, without stops" : "With our own team throughout"} ph="Note" /></span></div></div></div>
+      <div className="ov-r"><div className="ov-badge">Route overview</div><OverviewMap /></div></div>
     {hl.length > 0 && <section className="ov-hl"><div className="ov-badge">Trip highlights</div><div className={`ov-ic n${Math.min(8, hl.length)}`}>{hl.slice(0, 8).map((h, i) => { const I = iconFor(h.label, h.key); return <div key={i}><I size={30} strokeWidth={1.4} /><Tx p={`poster.h${i}`} fb={h.label} as="span" /></div>; })}</div></section>}
     <div className="ov-b"><div className={`ov-panel ${strip.length ? "" : "wide"}`}><Tx p="poster.pScript" className="ov-ps" fb="A journey" /><Tx p="poster.pHead" className="ov-ph" fb="you'll never forget" /><Tx p="poster.pText" className="ov-pt" fb={c.tagline ? `Planned and run by our own team. ${c.tagline}.` : "Planned and run by our own team."} /></div>
-      {strip.map((s, i) => { const cap = [s.cap, s.place && s.cap.length < 13 && !s.cap.toLowerCase().includes(s.place.toLowerCase()) ? s.place : ""].filter(Boolean).join("\n").toUpperCase(); return <figure key={i}><Ph p={`poster.s${i}`} fb={s.img} />{(cap || P[`c${i}`]) && <Tx p={`poster.c${i}`} as="span" fb={cap} ph="Caption" />}</figure>; })}</div>
+      {strip.map((s, i) => { return <figure key={i}><Ph p={`poster.s${i}`} fb={s.img} /></figure>; })}</div>
   </div><Bar /></Page>;
 }
 function Intro() {
