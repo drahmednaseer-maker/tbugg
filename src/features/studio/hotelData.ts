@@ -19,7 +19,7 @@ export const LIB: Hotel[] = [
   H("Ambiance Resort", "Hunza", "Air conditioning, Restaurant, Parking, Garden", []),
   H("Offto Resort", "Hunza", "Wi-Fi, Restaurant, Parking, Balcony, Mountain view", [["Deluxe Room, Mountain View", D, 2, "Mountain view"], ["One Bedroom Chalet", N, 2], ["Two-Bedroom Chalet", N, 4], ["The Loft Villa", N, 6]]),
   H("Moksha Resort", "Gulmit", "Parking, Laundry, 24-hour front desk", [["Deluxe Double Room", D, 2, "TV, Attached bathroom"]]),
-  H("Diwan-e-Hunza", "Gulmit", "Balcony, Mountain view, Garden", []),
+  { ...H("Diwan-e-Hunza", "Gulmit", "Balcony, Mountain view, Garden", []), photos: ["/destinations/blossom/diwan_e_hunza_spring.jpg"] },
   H("Serena Hotel", "Gilgit", "Wi-Fi, Heating, Air conditioning, Restaurant, Parking, Backup power, Room service, Laundry, Garden", [["Standard King", K, 0, "Balcony, Wi-Fi"], ["Standard Twin", T, 0, "Balcony, Wi-Fi"], ["Deluxe King", K, 0, "Balcony, Wi-Fi"], ["Executive Suite", K, 0, "Balcony, Air conditioning, Sitting area"]], "https://www.serenahotels.com/gilgit/accommodation"),
   H("Greywalls Hotel", "Naran", "Wi-Fi", []),
   H("Pearl Continental", "Malam Jabba", "Wi-Fi, Air conditioning, Restaurant, Parking, Gym, Garden, Room service, Mountain view", [["Deluxe King", K, 0, "Air conditioning, Wi-Fi"], ["Deluxe Twin", T, 0, "Air conditioning, Mountain view"], ["Executive King", K, 0, "Mountain view"], ["Family Room King", K, 0, "Living area, Mountain view"], ["Executive Suite", K, 0, "Balcony, Mountain view"]], "https://pchotels.com/hotel-and-resort/pearl-continental-hotel-malam-jabba/accommodation"),

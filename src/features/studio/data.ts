@@ -19,7 +19,8 @@ export interface Photo { src: string; tag: string; name: string; own: boolean }
 const P = (tag: string, dir: string, names: string, own = true): Photo[] =>
   names.split(" ").map((n) => ({ src: `${dir}${n}.jpg`, tag, own, name: n.replace(/[-_]/g, " ").replace(/\d+$/, "").trim() }));
 export const PHOTOS: Photo[] = [
-  ...P("Hunza", "/destinations/hunza/", "attabad_lake autumn_hunza ghuwari gulmit gulshan_e_kabir hunza_autumn1 jamalabad jamalabad2 lady_finger lady_finger2 passu_cones passu_hunza_spring portrait rakaposhi_sunset spring_blossoms"),
+  ...P("Spring blossoms", "/destinations/blossom/", "aerial_blossoms village_blossoms blossom_lane blossom_orchard spring_herding blossom_sunrise diwan_e_hunza_spring"),
+  ...P("Hunza", "/destinations/hunza/", "altit_fort_autumn attabad_lake autumn_hunza ghuwari gulmit gulshan_e_kabir hunza_autumn1 jamalabad jamalabad2 lady_finger lady_finger2 passu_cones passu_hunza_spring portrait rakaposhi_sunset spring_blossoms"),
   ...P("Skardu & Khaplu", "/destinations/skardu/", "daghoni haldi_cones indus_river katpana2 katpana_skardu keris_bridge kundus machlu machlu_kid machlu_peaks machlu_springs night_astro polo_shigar skardu_autumn thagus v5r02643 v5r02675"),
   ...P("Skardu & Khaplu", "/destinations/khaplu/", "khaplu_main"),
   ...P("K2 & Karakoram", "/destinations/k2/", "baltoro_glacier broad_peak k2_peak masherbrum trango_towers"),
