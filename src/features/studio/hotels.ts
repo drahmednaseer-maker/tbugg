@@ -20,7 +20,9 @@ export const shortDates = (t: Trip, s: Stay) => { const i = startOf(t, s); retur
 export const paid = (p: Payment[]) => p.reduce((a, x) => a + num(x.amount), 0);
 export const stayTotal = (s: Stay) => num(s.total) || s.rooms.reduce((a, r) => a + num(r.rate) * (num(r.qty) || 1) * s.nights, 0);
 export const capacity = (s: Stay) => s.rooms.reduce((a, r) => a + (num(r.qty) || 0) * (num(r.guests) || 0), 0);
-export const guestDue = (t: Trip) => num(t.guestTotal) || num(t.prices[0]?.amount ?? "") * (num(t.pax) || 1);
+/** Whether the first price is per guest or for the whole group. Read from the label until the team chooses. */
+export const perPerson = (t: Trip) => (t.priceBasis ? t.priceBasis === "person" : !/\b(total|group price|whole group|package|for (the )?(group|family|all))\b/i.test(t.prices[0]?.label ?? "") || /per (person|guest|head|pax)|\bpp\b|each/i.test(t.prices[0]?.label ?? ""));
+export const guestDue = (t: Trip) => num(t.guestTotal) || num(t.prices[0]?.amount ?? "") * (perPerson(t) ? num(t.pax) || 1 : 1);
 const live = (t: Trip) => t.stays.filter((s) => s.status !== "Cancelled");
 export const summary = (t: Trip) => { const l = live(t); const due = guestDue(t), got = paid(t.payments); return { booked: l.filter((s) => s.status === "Confirmed").length, hotels: l.length, hotelTotal: l.reduce((a, s) => a + stayTotal(s), 0), hotelPaid: l.reduce((a, s) => a + paid(s.payments), 0), due, got, left: Math.max(0, due - got) }; };
 export const guestState = (t: Trip) => { const { due, got } = summary(t); return !got ? "No advance received" : due && got >= due ? "Fully paid" : due ? `Advance received: ${Math.round((got / due) * 100)}%` : "Advance received"; };

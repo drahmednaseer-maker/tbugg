@@ -27,7 +27,7 @@ export interface Stay {
 }
 
 export interface Trip {
-  payInfo: string; showBank: boolean; stays: Stay[]; hotelCurrency: Currency; payments: Payment[]; guestTotal: string; showBooking: boolean; showRates: boolean; showPaid: boolean;
+  payInfo: string; showBank: boolean; priceBasis: "" | "person" | "group"; stays: Stay[]; hotelCurrency: Currency; payments: Payment[]; guestTotal: string; showBooking: boolean; showRates: boolean; showPaid: boolean;
   id: string; updated: number; name: string;
   theme: string; coverLayout: CoverLayout; dayLayout: DayLayout;
   order: SectionId[]; hidden: SectionId[];

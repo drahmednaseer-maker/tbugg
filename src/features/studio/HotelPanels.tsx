@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- thumbnails use the image optimiser URL directly */
 import { useState } from "react";
 import { ArrowLeft, BedDouble, Copy, Download, Plus, Search, Trash2, Upload, X } from "lucide-react";
-import { BEDS, bookingText, capacity, FACILITIES, guestDue, guestState, MEALS, newRoom, newStay, paid, shortDates, sorted, startOf, STATUS, stayTotal, staysFromDays, summary } from "./hotels";
+import { perPerson, BEDS, bookingText, capacity, FACILITIES, guestDue, guestState, MEALS, newRoom, newStay, paid, shortDates, sorted, startOf, STATUS, stayTotal, staysFromDays, summary } from "./hotels";
 import { CUR, F, Lines, Modal, S, thumb } from "./ui";
 import { uid, type Currency, type Hotel, type Payment, type Room, type Stay, type Trip } from "./types";
 import { money, num, saveBlob, shrink } from "./util";
@@ -44,7 +44,7 @@ function Pays({ list, on, cur }: { list: Payment[]; on: (p: Payment[]) => void; 
 export function BookingsPanel({ t, change, up, say }: { t: Trip; change: Chg; up: Up; say: (s: string) => void }) {
   const s = summary(t), ed = editor(change), hc = t.hotelCurrency; const need = Math.max(0, (s.due * num(t.deposit)) / 100 - s.got);
   return <><h2>Bookings and payments</h2><p className="hint">For your team. Not printed, and not in client links unless you tick it.</p>
-    <h3>Guest payment</h3><p className={`pill big ${s.got ? (s.left ? "a" : "g") : "r"}`}>{guestState(t)}</p><F l={`Trip total (${t.currency})`} v={t.guestTotal} ph={guestDue(t) ? `${guestDue(t)} = price x ${num(t.pax) || 1} guests` : "Enter total"} on={(v) => up("guestTotal", v)} /><Pays list={t.payments} cur={t.currency} on={(v) => up("payments", v)} />
+    <h3>Guest payment</h3><p className={`pill big ${s.got ? (s.left ? "a" : "g") : "r"}`}>{guestState(t)}</p><F l={`Trip total (${t.currency})`} v={t.guestTotal} ph={guestDue(t) ? (perPerson(t) ? `${guestDue(t)} = price x ${num(t.pax) || 1} guests` : `${guestDue(t)} = group price`) : "Enter total"} on={(v) => up("guestTotal", v)} /><Pays list={t.payments} cur={t.currency} on={(v) => up("payments", v)} />
     <table className="tb"><tbody><tr><td>Received</td><td>{money(s.got, t.currency)}</td></tr><tr><td>Balance</td><td><b>{money(s.left, t.currency)}</b></td></tr>{need > 0 && <tr><td>Still due for {t.deposit}% advance</td><td>{money(need, t.currency)}</td></tr>}</tbody></table><label className="ck"><input type="checkbox" checked={t.showPaid} onChange={(e) => up("showPaid", e.target.checked)} />Show advance and balance to the guest on the price page</label>
     <h3>Hotels: {s.booked} of {s.hotels} confirmed</h3><S l="Hotel currency" v={hc} o={opts(CUR)} on={(v) => up("hotelCurrency", v as Currency)} />{!t.stays.length && <p className="hint">Add hotels in the Hotels panel first.</p>}
     {sorted(t).map((x) => { const tot = stayTotal(x), got = paid(x.payments); return <details key={x.id}><summary>{x.name}<em className={`pill ${x.status === "Confirmed" ? "g" : x.status === "Not booked" ? "r" : "a"}`}>{x.status}</em><small>{shortDates(t, x)}  ·  {got ? `Advance ${money(got, hc)}` : "No advance paid"}</small></summary>
