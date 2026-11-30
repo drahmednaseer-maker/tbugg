@@ -23,7 +23,7 @@ const WHY: Group[] = [
   { title: "100% customised", items: ["Private tours shaped around your dates, pace, food and budget. Founded in 2018."] },
   { title: "Support on the ground, 24/7", items: ["Our own team, experienced mountain drivers and licensed guides stay with you from arrival to departure."] },
 ];
-export const ALL: SectionId[] = ["cover", "intro", "glance", "highlights", "collection", "days", "elevation", "stays", "gallery", "inclusions", "price", "travel", "packing", "why", "terms", "back"];
+export const ALL: SectionId[] = ["cover", "overview", "intro", "glance", "highlights", "collection", "days", "elevation", "stays", "gallery", "inclusions", "price", "travel", "packing", "why", "terms", "back"];
 
 export const marketTravel = (id: MarketId): Group[] => {
   const m = MARKETS.find((v) => v.id === id);
@@ -38,19 +38,22 @@ export const marketTravel = (id: MarketId): Group[] => {
 };
 
 export function blank(over: Partial<Trip> = {}): Trip {
-  return {
+  const t: Trip = {
     id: uid(), updated: Date.now(), name: "Untitled itinerary", theme: "modern", coverLayout: "full", dayLayout: "editorial", order: ALL,
     hidden: ["collection", "packing", "elevation"], title: "Journey Title", subtitle: "Northern Pakistan", kicker: "Private tour", cover: A.attabad, backImage: A.raka,
     client: "", partner: "", market: "", pax: "2", start: "", status: "Proposal", introTitle: "Welcome to Pakistan",
     intro: "Write a warm introduction to this journey.", highlights: [{ title: "Highlights", items: ["Add a highlight"] }], highlightImages: [A.attabad, A.katpana, A.portrait],
     difficulty: "Easy", season: "", days: [d("Arrival in Islamabad", "Islamabad", "Meet and greet at the airport, then transfer to your hotel.", [], { m: "D", img: "faisal", stay: "Regalia Hotel, Islamabad" })],
-    gallery: [A.attabad, A.raka, A.katpana, A.khaplu, A.indus, A.portrait, A.cones, A.polo, A.machlu], fill: {}, payInfo: "", showBank: false, priceBasis: "", stays: [], hotelCurrency: "PKR", payments: [], guestTotal: "", showBooking: false, showRates: false, showPaid: false, collection: [],
+    gallery: [A.attabad, A.raka, A.katpana, A.khaplu, A.indus, A.portrait, A.cones, A.polo, A.machlu], fill: {}, poster: {}, payInfo: "", showBank: false, priceBasis: "", stays: [], hotelCurrency: "PKR", payments: [], guestTotal: "", showBooking: false, showRates: false, showPaid: false, collection: [],
     included: INCLUDED.slice(0, 8), excluded: [...EXCLUDED], currency: "USD", prices: [{ label: "Per person, twin sharing", amount: "" }, { label: "Per person, single room", amount: "" }],
     priceNote: "Prices are per person.", showLocal: "", rate: "", deposit: "20", balanceDays: "30", validUntil: "",
     travel: marketTravel(""), packing: [], packingNote: "", terms: [...TERMS], signature: true, whyTitle: "Why travel with Travel Bug", why: WHY,
     costs: [{ label: "Hotels", amount: "", per: "person" }, { label: "Domestic flights", amount: "", per: "person" }, { label: "Meals", amount: "", per: "person" }, { label: "Vehicle & fuel", amount: "", per: "group" }, { label: "Guide", amount: "", per: "group" }, { label: "Permits & entries", amount: "", per: "person" }],
     markup: "20", commission: "10", groupSizes: "2, 4, 6, 8, 10", ...over,
   };
+  // itineraries saved before the overview page existed get it as page 2
+  if (!t.order.includes("overview")) t.order = [...t.order.slice(0, 1), "overview", ...t.order.slice(1)];
+  return t;
 }
 
 const K2GEAR: Group[] = [

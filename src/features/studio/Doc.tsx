@@ -1,10 +1,11 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- pages are exported to PDF, so they need plain images */
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Backpack, Camera, Car, Check, Clock, Compass, Flame, MapPin, Mountain, Moon, Phone, Globe, Mail, Tent, Utensils, X, BedDouble, Route } from "lucide-react";
+import { Backpack, Camera, Car, Check, Clock, Compass, Flame, MapPin, Mountain, Moon, Phone, Globe, Mail, Tent, Utensils, X, BedDouble, Route, Landmark, Waves, Users, Flower2, Trees, Sparkles, Heart, Sun, Plane, Snowflake, ShoppingBag, Leaf, type LucideIcon } from "lucide-react";
 import { PLACES, RATES, THEMES } from "./data";
 import type { Company, Day, SectionId, Stay, Trip } from "./types";
 import { guestDue, paid, sorted, startOf, stayDates } from "./hotels";
+import { stops as routeStops, startCity } from "./route";
 import { addDays, dateRange, duration, fmtDay, fmtFull, fmtShort, metres, money, num, photo } from "./util";
 
 interface Ctx { t: Trip; c: Company; edit: boolean; set: (path: string, v: unknown) => void; pick: (path: string) => void }
@@ -104,6 +105,64 @@ function Cover() {
   return <Page sec="cover" bare><div className={`cv cv-${t.coverLayout}`}>
     {t.coverLayout === "full" ? <><Ph p="cover" className="cv-p" /><div className="cv-logo"><Logo w={300} /><i>{c.tagline}</i></div><div className="cv-x"><Tx p="kicker" className="cv-k" ph="Kicker" />{title}{meta}{who}</div></>
       : <><div className="cv-top"><Logo w={t.coverLayout === "classic" ? 410 : 300} /><i>{c.tagline}</i></div><Ph p="cover" className="cv-p" /><div className="cv-x"><Tx p="kicker" className="cv-k" ph="Kicker" />{title}{meta}{who}</div></>}
+  </div><Bar /></Page>;
+}
+/* ── Trip overview: a one-page poster of the whole journey ── */
+const ICONS: [RegExp, LucideIcon][] = [[/k2|peak|mountain|glacier|trek|base ?camp|summit|pass\b/i, Mountain], [/lake|river|sea|coast|boat|beach|island|water/i, Waves], [/fort|palace|heritage|mosque|mughal|unesco|stupa|history|museum|gandhara|buddh/i, Landmark],
+  [/food|cuisine|halal|dining|tea/i, Utensils], [/photo|portrait|golden|sunrise|sunset|light/i, Camera], [/camp|wilderness|tent/i, Tent], [/star|night|astro|milky/i, Sparkles], [/culture|people|village|hospitality|local|balti|kalash/i, Users],
+  [/blossom|flower|spring/i, Flower2], [/autumn|forest|meadow|valley|garden|poplar/i, Trees], [/drive|road|highway|jeep|safari/i, Car], [/comfort|hotel|stay|luxury|resort/i, BedDouble], [/family|kids|honeymoon/i, Heart], [/flight|fly/i, Plane],
+  [/snow|winter|ski/i, Snowflake], [/bazaar|shop|market/i, ShoppingBag], [/desert|dune|sun/i, Sun], [/nature|green|wildlife/i, Leaf]];
+const iconFor = (title: string, more = "") => (ICONS.find(([r]) => r.test(title)) ?? ICONS.find(([r]) => r.test(more)))?.[1] ?? Compass;
+const firstWords = (s: string, n: number) => { const p = s.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/); let o = ""; for (const x of p) { if (o && (o + " " + x).length > n) break; o = o ? `${o} ${x}` : x; } return o.length > n ? `${o.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : o; };
+function OverviewMap() {
+  const { t } = useContext(C); const all = routeStops(t.days).filter((s) => PLACES[s.place]); const s0 = startCity(t);
+  const W = 370, Hh = 262, pad = 28; const GATE = /^(Islamabad|Lahore|Karachi)$/; const span = (l: string[]) => { const q = l.map((n) => PLACES[n]); return Math.max(Math.max(...q.map((x) => x[0])) - Math.min(...q.map((x) => x[0])), Math.max(...q.map((x) => x[1])) - Math.min(...q.map((x) => x[1])) * 1); };
+  const inner = [...new Set(all.map((s) => s.place))].filter((n) => !GATE.test(n)); const away = [...new Set(all.map((s) => s.place))].filter((n) => GATE.test(n) && all.filter((s) => s.place === n).reduce((q, s) => q + s.n, 0) <= 2); const keepGate = [...new Set(all.map((s) => s.place))].filter((n) => GATE.test(n) && !away.includes(n));
+  const drop = inner.length >= 2 && away.length > 0 && !keepGate.length && span(inner) < 0.45 * span([...inner, ...away]); const st = drop ? all.filter((s) => !away.includes(s.place)) : all; const names = [...new Set(st.map((s) => s.place))];
+  if (names.length < 2) return <div className="ov-nomap"><MapPin size={28} /><b>{names[0] || s0 || "Pakistan"}</b><span>{duration(t)}</span></div>;
+  const ll = names.map((n) => PLACES[n]); const mid = ll.reduce((a, b) => a + b[0], 0) / ll.length, k = Math.cos((mid * Math.PI) / 180);
+  const xs = ll.map((p) => p[1] * k), ys = ll.map((p) => -p[0]); const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const sc = Math.min((W - pad * 2 - 110) / Math.max(x1 - x0, 0.01), (Hh - pad * 2) / Math.max(y1 - y0, 0.01)); const ox = (W - (x1 - x0) * sc) / 2 - 20, oy = (Hh - (y1 - y0) * sc) / 2;
+  const pt = (n: string) => ({ x: ox + (PLACES[n][1] * k - x0) * sc, y: oy + (-PLACES[n][0] - y0) * sc });
+  const days = (n: string) => { const d = st.filter((s) => s.place === n).flatMap((s) => Array.from({ length: s.n }, (_, i) => s.from + i + 1)); const r: string[] = []; let a = d[0], b = d[0]; d.slice(1).concat(NaN).forEach((x) => { if (x === b + 1) b = x; else { r.push(a === b ? `${a}` : `${a}–${b}`); a = b = x; } }); return `${d.length > 1 ? "Days" : "Day"} ${r.join(", ")}`; };
+  const taken: number[][] = names.map((n) => { const p = pt(n); return [p.x - 9, p.y - 9, p.x + 9, p.y + 9]; });
+  const labels = names.map((n) => { const p = pt(n), w = Math.max(n.length * 7.4, days(n).length * 5.9) + 6, h = 30; const opts = [[13, -15], [-13 - w, -15], [-w / 2, 12], [-w / 2, -44], [13, -36], [13, 4], [-13 - w, -36], [-13 - w, 4], [20, 16], [-20 - w, 16], [20, -48], [-20 - w, -48]];
+    const hit = (o: number[]) => taken.reduce((a, b) => a + (p.x + o[0] < b[2] && p.x + o[0] + w > b[0] && p.y + o[1] < b[3] && p.y + o[1] + h > b[1] ? 1 : 0), 0) + (p.x + o[0] < 2 || p.x + o[0] + w > W - 2 || p.y + o[1] < 2 || p.y + o[1] + h > Hh - 2 ? 9 : 0);
+    const o = opts.reduce((a, b) => (hit(b) < hit(a) ? b : a)); taken.push([p.x + o[0], p.y + o[1], p.x + o[0] + w, p.y + o[1] + h]); return { n, x: p.x + o[0] + 3, y: p.y + o[1] + 12, far: Math.abs(o[1] + 15) > 30 || Math.abs(o[0]) > 30 && o[0] > 0 && o[0] !== 13 }; });
+  const seq = st.map((s) => s.place).filter((p, i, a) => p !== a[i - 1]); const path = seq.map((n, i) => { const q = pt(n); if (!i) return `M${q.x},${q.y}`; const a = pt(seq[i - 1]); return `Q${(a.x + q.x) / 2 + (q.y - a.y) * 0.15},${(a.y + q.y) / 2 - (q.x - a.x) * 0.15} ${q.x},${q.y}`; }).join(" ");
+  return <svg viewBox={`0 0 ${W} ${Hh}`} width={W} height={Hh} className="ov-map" role="img" aria-label={`Route: ${seq.join(", ")}`}>
+    <defs><pattern id="ov-dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--head)" opacity=".16" /></pattern></defs>
+    <rect width={W} height={Hh} rx="6" fill="url(#ov-dots)" /><path d={path} fill="none" stroke="var(--head)" strokeWidth="2.2" strokeDasharray="6 5" strokeLinecap="round" />
+    {names.map((n) => { const p = pt(n); return <circle key={n} cx={p.x} cy={p.y} r="6.5" fill="var(--paper)" stroke="var(--head)" strokeWidth="3" />; })}
+    {labels.map((l) => <g key={l.n}><text x={l.x} y={l.y} fontSize="13.5" fontWeight="800" fill="var(--ink)" stroke="var(--paper)" strokeWidth="4" paintOrder="stroke">{l.n}</text><text x={l.x} y={l.y + 15} fontSize="11.5" fill="var(--ink)" stroke="var(--paper)" strokeWidth="4" paintOrder="stroke">{days(l.n)}</text></g>)}
+    {drop && <text x="4" y="12" fontSize="11.5" fill="var(--ink)" opacity=".85">Starts and ends via {away.join(" / ")}</text>}
+    <g transform={`translate(${W - 30},${Hh - 42})`} fill="none" stroke="var(--head)" strokeWidth="1.4"><circle r="17" /><path d="M0,-23L4,-4L0,0L-4,-4Z M0,23L4,4L0,0L-4,4Z" fill="var(--head)" /><path d="M-23,0L-4,3L0,0L-4,-3Z M23,0L4,3L0,0L4,-3Z" /><text y="-28" textAnchor="middle" fontSize="12" fontWeight="800" fill="var(--head)" stroke="none">N</text></g>
+  </svg>;
+}
+function Overview() {
+  const { t, c } = useContext(C); const n = t.days.length; const P = t.poster ?? {};
+  const st = routeStops(t.days); const seq = [startCity(t), ...st.map((s) => s.place)].filter((p, i, a) => p && p !== a[i - 1]);
+  const hrs = (d: Day) => Math.max(0, ...(d.time.match(/\d+(\.\d+)?/g) ?? []).map(Number)); const drive = t.days.reduce((a, d) => a + (/drive|jeep|motorway|road/i.test(d.time) ? hrs(d) : 0), 0); const trek = t.days.reduce((a, d) => a + (d.camp && !/drive|jeep|fly|flight|rest/i.test(d.time) && /h/i.test(d.time) ? hrs(d) : 0), 0);
+  const flights = t.days.filter((d) => /fly|flight/i.test(`${d.time} ${d.title}`)).length;
+  const hl = [...t.highlights.filter((g) => g.title.trim()).map((g) => ({ label: g.title, key: g.items.join(" ") }))];
+  const want = hl.length >= 4 ? Math.min(8, hl.length) : 4;
+  for (const d of t.days) { if (hl.length >= want) break; const x = d.place && !hl.some((h) => h.label.toLowerCase().includes(d.place.toLowerCase())) ? d.place : ""; if (x && !/islamabad|lahore|karachi/i.test(x)) hl.push({ label: x, key: `${d.title} ${d.bullets.join(" ")}` }); }
+  const used = new Set([t.cover, t.backImage, P.hero].map((x) => photo(x ?? "").src)); const pool: { img: string; cap: string; place: string }[] = [];
+  for (const d of t.days) if (d.image && !used.has(photo(d.image).src) && !pool.some((p) => photo(p.img).src === photo(d.image).src)) pool.push({ img: d.image, cap: d.title, place: d.place });
+  for (const g of [...t.gallery, ...t.highlightImages]) if (g && !used.has(photo(g).src) && !pool.some((p) => photo(p.img).src === photo(g).src)) pool.push({ img: g, cap: "", place: "" });
+  const hero = pool[0]?.img ?? t.highlightImages[0] ?? ""; const strip = pool.slice(hero === pool[0]?.img ? 1 : 0, (hero === pool[0]?.img ? 1 : 0) + 4);
+  const uniq = [...new Set(seq)]; const nights = (p: string) => st.filter((s) => s.place === p).reduce((a, s) => a + s.n, 0);
+  const keep = uniq.length <= 6 ? uniq : [...new Set([uniq[0], ...uniq.slice(1).sort((a, b) => nights(b) - nights(a)).slice(0, 4), uniq[uniq.length - 1]])].sort((a, b) => uniq.indexOf(a) - uniq.indexOf(b));
+  const line = keep.length > 1 ? keep.join("  •  ") : "";
+  const facts = [n ? `${n}-Day` : "", t.kicker].filter(Boolean)[0] ?? "";
+  return <Page sec="overview" bare><div className={`ov ${hl.length > 4 ? "two" : ""} ${line.length > 70 ? "" : ""}`}>
+    <header className="ov-h"><div className="ov-k"><i /><Tx p="poster.top" fb={facts} ph="14-Day" /><i /></div><Tx p="title" as="h1" className="ov-t" style={{ fontSize: sizeTitle(t.title, 66) }} ph="Title" /><Tx p="subtitle" className="ov-s" ph="Subtitle" />
+      <Tx p="poster.line" className="ov-l" fb={line || t.kicker} ph="Route or tagline" /></header>
+    <div className="ov-m"><div className="ov-hero"><Ph p="poster.hero" fb={hero} className="ov-hp" /><div className="ov-q"><Tx p="poster.quote" className="ov-qs" fb={`${uniq.length > 1 ? `${uniq.length} places, ` : ""}${n ? `${n} day${n === 1 ? "" : "s"}.\n` : ""}One unforgettable journey.`} ph="A short quote" /><Tx p="poster.blurb" className="ov-qb" fb={firstWords(t.intro, 190)} ph="Two lines about the trip" /></div></div>
+      <div className="ov-r"><div className="ov-badge">Route overview</div><OverviewMap /><div className="ov-drive"><Car size={26} strokeWidth={1.6} /><span><Tx p="poster.drive" fb={[drive ? `About ${Math.round(drive)} hrs by road` : "", trek ? `about ${Math.round(trek)} hrs on foot` : "", flights ? `${flights} domestic flight${flights > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ").replace(/^a/, "A") || `${duration(t) || "Private journey"}`} ph="Travel time" /><Tx p="poster.driveNote" className="ov-dn" fb={drive || trek ? "Approximate, without stops" : "With our own team throughout"} ph="Note" /></span></div></div></div>
+    {hl.length > 0 && <section className="ov-hl"><div className="ov-badge">Trip highlights</div><div className={`ov-ic n${Math.min(8, hl.length)}`}>{hl.slice(0, 8).map((h, i) => { const I = iconFor(h.label, h.key); return <div key={i}><I size={30} strokeWidth={1.4} /><Tx p={`poster.h${i}`} fb={h.label} as="span" /></div>; })}</div></section>}
+    <div className="ov-b"><div className={`ov-panel ${strip.length ? "" : "wide"}`}><Tx p="poster.pScript" className="ov-ps" fb="A journey" /><Tx p="poster.pHead" className="ov-ph" fb="you'll never forget" /><Tx p="poster.pText" className="ov-pt" fb={c.tagline ? `Planned and run by our own team. ${c.tagline}.` : "Planned and run by our own team."} /></div>
+      {strip.map((s, i) => { const cap = [s.cap, s.place && !s.cap.toLowerCase().includes(s.place.toLowerCase()) ? s.place : ""].filter(Boolean).join("\n").toUpperCase(); return <figure key={i}><Ph p={`poster.s${i}`} fb={s.img} />{(cap || P[`c${i}`]) && <Tx p={`poster.c${i}`} as="span" fb={[s.cap, s.place && !s.cap.toLowerCase().includes(s.place.toLowerCase()) ? s.place : ""].filter(Boolean).join("\n").toUpperCase()} ph="Caption" />}</figure>; })}</div>
   </div><Bar /></Page>;
 }
 function Intro() {
@@ -223,7 +282,7 @@ function Back() {
 }
 export default function Doc({ t, c, edit = false, set = () => {}, pick = () => {} }: Partial<Ctx> & { t: Trip; c: Company }) {
   const R: Record<SectionId, () => ReactNode> = {
-    cover: () => <Cover />, intro: () => <Intro />, glance: () => t.days.length > 0 && <Glance />, highlights: () => <Highlights />, collection: () => t.collection.length > 0 && <Collection />,
+    cover: () => <Cover />, overview: () => <Overview />, intro: () => <Intro />, glance: () => t.days.length > 0 && <Glance />, highlights: () => <Highlights />, collection: () => t.collection.length > 0 && <Collection />,
     days: () => t.days.length > 0 && <Flow sec="days" grow={t.dayLayout === "compact" ? 0 : 110} head={<H sub={duration(t)}>Day by day</H>} blocks={t.days.map((d, i) => ({ k: d.id, n: <DayBlock i={i} /> }))} />,
     elevation: () => <Elevation />, stays: () => <Stays />, gallery: () => <Gallery />, inclusions: () => <Inclusions />, price: () => <Price />, travel: () => <Groups sec="travel" p="travel" title="Travel information" />,
     packing: () => t.packing.length > 0 && <Groups sec="packing" p="packing" title="Packing list" sub={t.packingNote} />, why: () => <Groups sec="why" p="why" title={<Tx p="whyTitle" as="span" />} />, terms: () => <Terms />, back: () => <Back />,

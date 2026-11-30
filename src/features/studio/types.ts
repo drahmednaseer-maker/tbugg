@@ -1,5 +1,5 @@
 export type SectionId =
-  | "cover" | "intro" | "glance" | "highlights" | "collection" | "days" | "elevation"
+  | "cover" | "overview" | "intro" | "glance" | "highlights" | "collection" | "days" | "elevation"
   | "stays" | "gallery" | "inclusions" | "price" | "travel" | "packing" | "why" | "terms" | "back";
 
 export type DayLayout = "editorial" | "banner" | "compact";
@@ -27,7 +27,7 @@ export interface Stay {
 }
 
 export interface Trip {
-  payInfo: string; showBank: boolean; priceBasis: "" | "person" | "group"; stays: Stay[]; hotelCurrency: Currency; payments: Payment[]; guestTotal: string; showBooking: boolean; showRates: boolean; showPaid: boolean;
+  poster: Record<string, string>; payInfo: string; showBank: boolean; priceBasis: "" | "person" | "group"; stays: Stay[]; hotelCurrency: Currency; payments: Payment[]; guestTotal: string; showBooking: boolean; showRates: boolean; showPaid: boolean;
   id: string; updated: number; name: string;
   theme: string; coverLayout: CoverLayout; dayLayout: DayLayout;
   order: SectionId[]; hidden: SectionId[];
@@ -50,7 +50,7 @@ export const COMPANY: Company = {
   address: "B-89, Post Office Rd, Wah Cantt, Pakistan", tagline: "Your Journey Matters", bank: "",
 };
 export const SECTION_NAMES: Record<SectionId, string> = {
-  cover: "Cover", intro: "Introduction", glance: "Route & overview", highlights: "Highlights",
+  cover: "Cover", overview: "Trip overview", intro: "Introduction", glance: "Route & overview", highlights: "Highlights",
   collection: "Tour collection", days: "Day by day", elevation: "Elevation & distances", stays: "Where you stay",
   gallery: "Photo gallery", inclusions: "Included / not included", price: "Price & booking",
   travel: "Travel information", packing: "Packing list", why: "Why Travel Bug", terms: "Terms & signature", back: "Back cover",
