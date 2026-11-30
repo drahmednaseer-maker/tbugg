@@ -150,7 +150,9 @@ function Overview() {
   const used = new Set([t.cover, t.backImage, P.hero].map((x) => photo(x ?? "").src)); const pool: { img: string; cap: string; place: string }[] = [];
   for (const d of t.days) if (d.image && !used.has(photo(d.image).src) && !pool.some((p) => photo(p.img).src === photo(d.image).src)) pool.push({ img: d.image, cap: d.title, place: d.place });
   for (const g of [...t.gallery, ...t.highlightImages]) if (g && !used.has(photo(g).src) && !pool.some((p) => photo(p.img).src === photo(g).src)) pool.push({ img: g, cap: "", place: "" });
-  const hero = pool[0]?.img ?? t.highlightImages[0] ?? ""; const strip = pool.slice(hero === pool[0]?.img ? 1 : 0, (hero === pool[0]?.img ? 1 : 0) + 4);
+  const gate = (x: { place: string }) => /^(Islamabad|Lahore|Karachi)$/.test(x.place); const key = new RegExp(t.highlights.map((g) => g.title).concat(t.subtitle.split(/[·&,]/)).map((w) => w.trim().split(/\s+/)[0]).filter((w) => w.length > 3).join("|") || "^$", "i");
+  const ranked = [...pool.filter((x) => !gate(x) && key.test(`${x.cap} ${x.img}`)), ...pool.filter((x) => !gate(x) && !key.test(`${x.cap} ${x.img}`)), ...pool.filter(gate)];
+  const hero = ranked[0]?.img ?? t.highlightImages[0] ?? ""; const strip = ranked.filter((x) => x.img !== hero).slice(0, 4).sort((a, b) => pool.indexOf(a) - pool.indexOf(b));
   const uniq = [...new Set(seq)]; const nights = (p: string) => st.filter((s) => s.place === p).reduce((a, s) => a + s.n, 0);
   const keep = uniq.length <= 6 ? uniq : [...new Set([uniq[0], ...uniq.slice(1).sort((a, b) => nights(b) - nights(a)).slice(0, 4), uniq[uniq.length - 1]])].sort((a, b) => uniq.indexOf(a) - uniq.indexOf(b));
   const line = keep.length > 1 ? keep.join("  •  ") : "";
