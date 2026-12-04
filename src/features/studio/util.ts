@@ -22,6 +22,27 @@ export const dateRange = (t: Trip) => {
   if (t.days.length === 1) return fmtFull(a);
   return `${a.getUTCFullYear() !== b.getUTCFullYear() ? fmtFull(a) : a.getUTCMonth() !== b.getUTCMonth() ? fmtDM(a) : a.getUTCDate()} – ${fmtFull(b)}`;
 };
+export const endDate = (t: Trip) => (t.start && t.days.length ? addDays(t.start, t.days.length - 1).toISOString().slice(0, 10) : "");
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+const EXTRA = /^(Free|Extra) day/;
+/** Sets the trip to n days. Extra days are free days at the last stop outside the arrival city. Days are taken away
+ * from added free days first, then from the stop with the most nights; the first and last days always stay. */
+export function fitDays(t: Trip, n: number, newId: () => string): Trip {
+  n = Math.max(1, Math.min(60, Math.round(n))); const days = [...t.days];
+  if (!days.length) return t;
+  while (days.length < n) {
+    const gate = (d: Day) => /^(Islamabad|Lahore|Karachi|Rawalpindi)$/i.test(d.place.trim()); const last = days.slice(0, -1).map((d) => !gate(d)).lastIndexOf(true);
+    const at = last > 0 ? last + 1 : Math.max(1, days.length - 1); const prev = days[at - 1];
+    days.splice(at, 0, { ...prev, id: newId(), title: `Free day in ${prev.place || "the mountains"}`, body: `A free day in ${prev.place || "the area"} for photography, rest or a weather backup.`, bullets: [], altitude: "", distance: "", time: "", meals: prev.meals.length ? prev.meals : ["B", "D"] });
+  }
+  while (days.length > n && days.length > 2) {
+    const mid = days.slice(1, -1); let k = mid.map((d) => EXTRA.test(d.title)).lastIndexOf(true);
+    if (k < 0) { const runs = new Map<string, number>(); mid.forEach((d) => runs.set(d.place, (runs.get(d.place) ?? 0) + 1)); const top = [...runs.entries()].sort((a, b) => b[1] - a[1])[0][0]; k = mid.map((d) => d.place).lastIndexOf(top); }
+    days.splice(k + 1, 1);
+  }
+  if (days.length > n) days.splice(0, days.length - n);
+  return { ...t, days };
+}
 export const duration = (t: Trip) => { const n = t.days.length; return n === 1 ? "1 Day" : n ? `${n} Day${n > 1 ? "s" : ""} & ${n - 1} Night${n === 2 ? "" : "s"}` : ""; };
 export const num = (s: string) => Number(String(s).replace(/,/g, "").match(/\d+(\.\d+)?/)?.[0] ?? 0);
 export const money = (n: number, c: string) => `${c} ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n)}`;
