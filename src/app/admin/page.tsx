@@ -1,18 +1,24 @@
 import Link from "next/link";
-import { CalendarRange, BedDouble, Globe2 } from "lucide-react";
+import { BedDouble, CalendarRange, ExternalLink, LayoutDashboard, Plus } from "lucide-react";
 import Login from "@/features/studio/Login";
 import { Logo } from "@/features/studio/Doc";
 import { locked, signedIn, teamOn } from "@/features/studio/server";
 import SignOut from "./SignOut";
+import Overview from "./Overview";
 export const dynamic = "force-dynamic";
 export default async function Admin() {
   const user = await signedIn();
   if (locked() && !user) return <Login title="Admin" />;
-  return <div className="st adm"><header className="hm-h"><Logo w={170} /><span className="grow1" />{user && <span className="adm-u">Signed in as {user}</span>}{user && <SignOut />}</header>
-    <main className="adm-m"><h1>Admin</h1>{!locked() && <p className="adm-warn" role="alert">This admin area is not password-protected yet. Add ADMIN_USERS in Vercel to lock it.</p>}
-      <div className="adm-g">
-        <Link className="adm-c" href="/admin/itineraries"><CalendarRange size={28} /><b>Itinerary builder</b><span>Make, edit and share client itineraries{teamOn() ? ", shared with the team" : ""}.</span></Link>
-        <Link className="adm-c" href="/admin/itineraries#hotels"><BedDouble size={28} /><b>Hotels</b><span>Hotel library used by the builder.</span></Link>
-        <a className="adm-c" href="/" target="_blank" rel="noreferrer"><Globe2 size={28} /><b>Website</b><span>Open travelbug.pk in a new tab.</span></a>
-      </div></main></div>;
+  const ini = (user || "TB").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return <div className="st ad">
+    <nav className="ad-nav" aria-label="Admin"><div className="ad-brand"><Logo w={132} /><span>Admin</span></div>
+      <Link className="ad-l on" href="/admin" aria-current="page"><LayoutDashboard size={18} />Dashboard</Link>
+      <Link className="ad-l" href="/admin/itineraries"><CalendarRange size={18} />Itineraries</Link>
+      <Link className="ad-l" href="/admin/itineraries#hotels"><BedDouble size={18} />Hotels</Link>
+      <a className="ad-l" href="/" target="_blank" rel="noreferrer"><ExternalLink size={18} />View website</a>
+      <div className="ad-me"><i>{ini}</i><div><b>{user || "Not signed in"}</b><span>{teamOn() ? "Team sharing on" : "Saved on this device"}</span></div>{user && <SignOut />}</div></nav>
+    <main className="ad-main">
+      <header className="ad-top"><div><p className="ad-k">Travel Bug Pakistan</p><h1>{user ? `Welcome back, ${user.split(/\s+/)[0]}` : "Dashboard"}</h1></div><Link className="ad-new" href="/admin/itineraries#new"><Plus size={18} />New itinerary</Link></header>
+      {!locked() && <p className="ad-warn" role="status"><b>Not password-protected yet.</b> Anyone with this address can open it. Add ADMIN_USERS in Vercel to lock it.</p>}
+      <Overview /></main></div>;
 }
